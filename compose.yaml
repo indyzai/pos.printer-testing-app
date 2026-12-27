@@ -1,0 +1,38 @@
+# Browser version of the printer-testing Expo app on Podman (9207). `make up` = static web export
+# served by nginx; `make dev` = Expo web dev server with live reload on the same port. Printing
+# itself needs a phone build; the web version is for the UI. Defaults use the local stack on
+# ${PUBLIC_HOST}: POS API 9201, auth API 9101.
+name: indyzai-pos-printer
+x-public-env: &public-env
+  EXPO_PUBLIC_POS_API_URL: ${EXPO_PUBLIC_POS_API_URL:-http://${PUBLIC_HOST:-localhost}:9201/graphql}
+  EXPO_PUBLIC_POS_BASE_URL: ${EXPO_PUBLIC_POS_BASE_URL:-http://${PUBLIC_HOST:-localhost}:9201}
+  EXPO_PUBLIC_AUTH_API_URL: ${EXPO_PUBLIC_AUTH_API_URL:-http://${PUBLIC_HOST:-localhost}:9101/api/v1}
+services:
+  web:
+    build:
+      context: .
+      args: *public-env
+    image: localhost/indyzai-pos-printer-web:local
+    container_name: pos-printer-web
+    restart: always
+    ports:
+      - "${HOST_BIND:-0.0.0.0}:${POS_PRINTER_WEB_PORT:-9207}:8080"
+  dev:
+    profiles: [dev]
+    image: docker.io/library/node:22-bookworm-slim
+    container_name: pos-printer-web-dev
+    working_dir: /app
+    environment:
+      <<: *public-env
+      CI: "1"
+      EXPO_NO_TELEMETRY: "1"
+    command: >-
+      sh -c 'npm install -g bun@1.4.1 >/dev/null && bun install --frozen-lockfile
+      && cd apps/printer-testing && exec bun x expo start --web --port 8081'
+    volumes:
+      - .:/app:z
+      - node_modules:/app/node_modules
+    ports:
+      - "${HOST_BIND:-0.0.0.0}:${POS_PRINTER_WEB_PORT:-9207}:8081"
+volumes:
+  node_modules:
