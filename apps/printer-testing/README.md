@@ -47,12 +47,12 @@ Open **Logs** after reproducing a scan, connection, test-print, or POS print-job
 
 ## Platform connections
 
-| Platform | USB / OTG | Other supported paths |
-| --- | --- | --- |
-| Android native | USB host enumeration, permission, and bulk-output printing | Paired Bluetooth, raw TCP network |
-| iPhone / iPad native | No generic USB host printer API; requires a manufacturer-approved accessory SDK/protocol | BLE with service/characteristic UUIDs, raw TCP network |
-| Windows / macOS / Linux / ChromeOS web | WebUSB in compatible Chrome/Edge browsers | POS configuration and job management |
-| Safari / Firefox / iOS web browsers | WebUSB unavailable | Configuration and POS account management |
+| Platform                               | USB / OTG                                                                                | Other supported paths                                  |
+| -------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Android native                         | USB host enumeration, permission, and bulk-output printing                               | Paired Bluetooth, raw TCP network                      |
+| iPhone / iPad native                   | No generic USB host printer API; requires a manufacturer-approved accessory SDK/protocol | BLE with service/characteristic UUIDs, raw TCP network |
+| Windows / macOS / Linux / ChromeOS web | WebUSB in compatible Chrome/Edge browsers                                                | POS configuration and job management                   |
+| Safari / Firefox / iOS web browsers    | WebUSB unavailable                                                                       | Configuration and POS account management               |
 
 For desktop web USB, press **Choose USB printer** directly and approve the browser chooser. Scanning lists only devices already authorized for this origin. Select a discovered bulk-output connection, save it locally, then print a test. Saved settings do not bypass browser permissions: choose the device again after access is revoked. The OS driver can prevent claiming an interface; this app does not detach OS drivers or bypass browser restrictions. Identical printers without serial numbers must be connected one at a time to avoid sending output to the wrong device. USB writes are chunked, time-limited, traced, and never automatically retried after uncertain output.
 
