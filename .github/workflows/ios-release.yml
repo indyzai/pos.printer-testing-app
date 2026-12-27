@@ -2,12 +2,6 @@ name: iOS Release
 
 on:
   workflow_dispatch:
-    inputs:
-      retention_days:
-        description: Artifact retention in days
-        required: true
-        default: "14"
-        type: string
   pull_request:
     branches: [main]
     paths:
@@ -135,6 +129,19 @@ jobs:
           echo "Release tag   : $TAG"
           echo "Release name  : $RELEASE_NAME"
           echo "Prerelease    : $PRERELEASE"
+
+      - name: Create the draft release the builds upload to
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.release.outputs.tag }}
+          TITLE: ${{ steps.release.outputs.release_name }}
+          PRERELEASE: ${{ steps.release.outputs.prerelease }}
+        run: |
+          set -euo pipefail
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --target "$GITHUB_SHA" --draft --title "$TITLE" --prerelease="$PRERELEASE" --generate-notes
+          fi
 
   ios-pos:
     name: iOS POS App (Simulator)
@@ -303,13 +310,13 @@ jobs:
           ditto -c -k --sequesterRsrc --keepParent "$versioned_app" "apps/printer-testing/release/indyz-printer-testing-${APP_VERSION}-ios-simulator.zip"
           echo "Archive size: $(du -sh "apps/printer-testing/release/indyz-printer-testing-${APP_VERSION}-ios-simulator.zip" | cut -f1)"
 
-      - name: Upload iOS POS artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: ios-pos-artifacts
-          path: apps/printer-testing/release/*
-          if-no-files-found: error
-          retention-days: ${{ inputs.retention_days || 14 }}
+      - name: Upload iOS POS files to the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.metadata.outputs.tag }}
+        run: gh release upload "$TAG" apps/printer-testing/release/* --clobber
 
 
   github-release:
@@ -318,20 +325,9 @@ jobs:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - name: Download all iOS artifacts
-        uses: actions/download-artifact@v4
-        with:
-          pattern: ios-*-artifacts
-          path: release-assets
-          merge-multiple: true
-
-      - name: Publish iOS artifacts to GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ needs.metadata.outputs.tag }}
-          target_commitish: ${{ github.sha }}
-          name: ${{ needs.metadata.outputs.release_name }}
-          prerelease: ${{ needs.metadata.outputs.prerelease }}
-          generate_release_notes: true
-          fail_on_unmatched_files: true
-          files: release-assets/*
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.metadata.outputs.tag }}
+        run: gh release edit "$TAG" --draft=false
