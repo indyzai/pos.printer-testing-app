@@ -48,6 +48,13 @@ test("native mapping retains connection fields and rejects unsupported profiles"
     const input = printerInput(config, "4");
     expect(input.config.native.language).toBe("ESC_POS");
     expect(input.port).toBe("9100");
+    const roll = (paperWidth: string) =>
+        printerInput(
+            { ...config, paperWidth },
+            "c2c5e48e-39d4-542a-ad19-7d75cfecf60e",
+        ).config.native.widthMm;
+    expect([roll("58mm"), roll("80mm")]).toEqual([48, 72]);
+    expect(() => printerInput(config, "front desk")).toThrow("counter ID");
     expect(input.config.clientPrinterId).toBe(config.id);
     expect(() =>
         printerInput({ ...config, commandLanguage: "EPL" }, "4"),

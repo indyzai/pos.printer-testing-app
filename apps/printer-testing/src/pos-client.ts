@@ -75,8 +75,17 @@ export function loadWorkspace(session: Session) {
         `query PrinterLabWorkspace { counterPrinters { id name counterId config } printerJobs { id printerId printerName counterId branchId documentType invoiceNumber documentRef status copies } }`,
     );
 }
+/** Roll printers cannot reach the paper's edges: 48 mm on a 58 mm roll, 72 mm on an 80 mm roll. */
+export function printableWidth(paperWidth: string) {
+    const width = Number(paperWidth.replace(/mm$/i, "").trim());
+    return width === 58 ? 48 : width === 80 ? 72 : width;
+}
 export function printerInput(config: PrinterConfig, counterId: string) {
-    if (!/^[1-9]\d*$/.test(counterId.trim()))
+    if (
+        !/^([1-9]\d*|[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12})$/i.test(
+            counterId.trim(),
+        )
+    )
         throw new Error("Enter a valid POS counter ID.");
     if (!["ESC/POS", "ZPL"].includes(config.commandLanguage))
         throw new Error(
@@ -102,7 +111,10 @@ export function printerInput(config: PrinterConfig, counterId: string) {
             native: {
                 language:
                     config.commandLanguage === "ESC/POS" ? "ESC_POS" : "ZPL",
-                widthMm,
+                widthMm:
+                    config.commandLanguage === "ESC/POS"
+                        ? printableWidth(config.paperWidth)
+                        : widthMm,
                 heightMm: 150,
                 gapMm: 2,
                 dpi: 203,

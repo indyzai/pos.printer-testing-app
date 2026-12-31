@@ -17,6 +17,7 @@ import type { PrinterConfig } from "./printer-config";
 import {
     deliveryKey,
     loadWorkspace,
+    printableWidth,
     receiptLines,
     requestPos,
     savePosPrinter,
@@ -128,7 +129,7 @@ export function PosWorkspace({
             );
         }
         const lines = await receiptLines(session, current);
-        const width = Number(config.paperWidth.replace(/mm$/i, "").trim());
+        const width = printableWidth(config.paperWidth);
         const payload = encodePrintBase64(
             renderNativeDocument(
                 { kind: "receipt", title: "POS", lines },
